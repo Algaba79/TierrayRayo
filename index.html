@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tierras, rayo y mástil · A20</title>
+<link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon.svg">
+<meta name="theme-color" content="#13294B">
+<style>
+:root{--navy:#13294b;--gold:#f2b134;--bg:#f4f7fb;--ink:#17243a;--muted:#607086;--line:#d8e0ea}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Arial,sans-serif}
+header{background:var(--navy);color:white;padding:22px max(18px,calc((100vw - 980px)/2))}
+header h1{margin:0;font-size:1.55rem}header p{margin:5px 0 0;color:#d9e4f2}
+main{max-width:980px;margin:18px auto;padding:0 14px 40px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+nav button,.btn{border:0;border-radius:9px;padding:10px 14px;background:#dce6f2;color:var(--navy);font-weight:700;cursor:pointer}
+nav button.active,.btn.primary{background:var(--navy);color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:17px;margin:12px 0;box-shadow:0 2px 8px #13294b0a}
+h2{font-size:1.18rem;margin:0 0 12px;color:var(--navy)}h3{font-size:1rem;margin:16px 0 7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-weight:650;font-size:.9rem;color:#34465d}
+input,select{width:100%;margin-top:5px;padding:11px;border:1px solid #bdc9d8;border-radius:8px;font:inherit;background:white}
+small,.muted{color:var(--muted)}.result{background:#edf4fb;padding:12px;border-radius:9px;margin-top:12px}
+.big{font-size:1.55rem;font-weight:800;color:var(--navy)}.ok{color:#147a46;font-weight:800}.warn{color:#9a5a00;font-weight:700}
+svg{max-width:100%;height:auto}.plan{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fbfdff}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--navy)}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:15px}
+.hidden{display:none}.pill{display:inline-block;background:#fff2cf;padding:3px 8px;border-radius:20px;font-size:.8rem}
+@media(max-width:520px){header h1{font-size:1.25rem}.panel{padding:13px}}
+</style>
+</head>
+<body>
+<header><h1>Tierras, rayo y mástil</h1><p>Herramienta didáctica · Actividad A20 · Sistemas de Radiocomunicaciones</p></header>
+<main>
+<nav>
+<button class="active" data-tab="tierra">Puesta a tierra</button>
+<button data-tab="rayo">Rayo y protectores</button>
+<button data-tab="mastil">Momento flector</button>
+</nav>
+<section id="tierra">
+<div class="panel">
+<h2>Datos de la estación</h2>
+<div class="grid">
+<label>Distancia torre-caseta (m)<input id="dist" type="number" min="0" step=".1" value="8"></label>
+<label>Tipo de terreno<select id="soil"><option value="arena">Arenoso</option><option value="arcilla">Arcilloso</option><option value="roca">Pedregoso / roca</option><option value="humedo">Húmedo / cultivable</option></select></label>
+<label>Nivel freático (m)<input id="water" type="number" min="0" step=".1" value="15"></label>
+<label>Acometida eléctrica<select id="supply"><option value="aerea">Aérea</option><option value="subterranea">Subterránea</option></select></label>
+</div>
+<button class="btn primary" id="calcGround" style="margin-top:14px">Calcular diseño preliminar</button>
+<div class="result" id="groundResult" aria-live="polite"></div>
+</div>
+<div class="panel"><h2>Plano esquemático dinámico</h2><div class="plan" id="plan"></div><small>El número de anillos se decide mediante un umbral didáctico editable en el código (5 m). No es un umbral reglamentario.</small></div>
+<div class="panel"><h2>Propuesta de componentes</h2><ul><li>Conductor de cobre desnudo: 35 mm² (propuesta académica).</li><li>Profundidad de enterramiento: 0,60 m (superior al mínimo de 0,50 m de ITC-BT-18).</li><li>Picas: 3 m de longitud, distribución perimetral; cantidad inicial: 4 por anillo.</li><li>MGB accesible y halo ring interior propuesto de cobre 25 mm².</li><li>Arqueta de registro con puente desmontable para medir.</li></ul></div>
+</section>
+<section id="rayo" class="hidden">
+<div class="panel"><h2>Cálculo de tensión por rayo</h2><div class="grid">
+<label>Corriente del rayo (A)<input id="current" type="number" min="0" value="50000"></label>
+<label>Resistencia de tierra (Ω)<input id="res" type="number" min="0" step=".1" value="10"></label>
+</div><button class="btn primary" id="calcLightning" style="margin-top:14px">Calcular E = I × R</button><div class="result" id="lightResult" aria-live="polite"></div>
+<table><thead><tr><th>R</th><th>Tensión para 50.000 A</th></tr></thead><tbody><tr><td>10 Ω</td><td>500.000 V</td></tr><tr><td>5 Ω</td><td>250.000 V</td></tr><tr><td>1 Ω</td><td>50.000 V</td></tr></tbody></table>
+</div>
+<div class="panel"><h2>Protección recomendada (orientativa)</h2><div id="spdResult"></div><p class="muted">La acometida aérea aumenta la exposición. Se propone SPD tipo 2 en cabecera como base; tipo 1 o combinado 1+2 si el análisis de riesgo o un sistema externo de protección contra el rayo lo exige. Añadir descargadores coaxiales/RF y protectores de datos adecuados a cada línea. La selección real exige conocer esquema TT/TN/IT, tensión, Icc, Uc, Up e Iimp/In.</p></div>
+</section>
+<section id="mastil" class="hidden">
+<div class="panel"><h2>Momento flector del mástil · Nivel 2</h2>
+<p class="muted">Introduce la carga al viento y altura de hasta tres antenas. El momento admisible del ejercicio es 600 N·m.</p>
+<div class="grid">
+<label>Antena 1 · Fuerza (N)<input id="f1" type="number" value="80" min="0"></label><label>Antena 1 · Altura (m)<input id="h1" type="number" value="3" min="0" step=".1"></label>
+<label>Antena 2 · Fuerza (N)<input id="f2" type="number" value="120" min="0"></label><label>Antena 2 · Altura (m)<input id="h2" type="number" value="1.8" min="0" step=".1"></label>
+<label>Antena 3 · Fuerza (N)<input id="f3" type="number" value="0" min="0"></label><label>Antena 3 · Altura (m)<input id="h3" type="number" value="0" min="0" step=".1"></label>
+<label>Momento admisible (N·m)<input id="adm" type="number" value="600" min="1"></label>
+</div><button class="btn primary" id="calcMast" style="margin-top:14px">Calcular momento</button><div class="result" id="mastResult" aria-live="polite"></div>
+</div></section>
+<footer>Actividad A20 · Cálculo académico orientativo. No sustituye un proyecto, medición de tierra ni verificación reglamentaria.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function determineRings(distance){ // Regla académica de esta app; sustituir por el criterio de los apuntes si difiere.
+  return distance>5?2:1;
+}
+function drawPlan(n){
+  const ring2=n===2?'<rect x="440" y="95" width="170" height="170" fill="none" stroke="#2467a8" stroke-width="5"/><polygon points="525,155 500,205 550,205" fill="none" stroke="#17243a" stroke-width="3"/><text x="525" y="230" text-anchor="middle" font-size="13">TORRE 30 m</text>':'';
+  const link=n===2?'<path d="M330 180 H440" stroke="#16834a" stroke-width="5"/><text x="385" y="165" text-anchor="middle" font-size="12">Unión</text>':'';
+  $('plan').innerHTML=`<svg viewBox="0 0 680 350" role="img" aria-label="Plano esquemático de anillos de tierra"><rect x="25" y="35" width="630" height="275" fill="none" stroke="#888" stroke-dasharray="7 5" stroke-width="2"/><text x="340" y="24" text-anchor="middle" font-size="13">VALLADO PERIMETRAL</text><rect x="90" y="95" width="240" height="170" fill="none" stroke="#2467a8" stroke-width="5"/><rect x="135" y="130" width="150" height="100" fill="#f3f6fa" stroke="#17243a" stroke-width="2"/><text x="210" y="175" text-anchor="middle" font-size="16">CASETA</text><text x="210" y="197" text-anchor="middle" font-size="13">3 × 4 m</text><rect x="150" y="145" width="120" height="70" fill="none" stroke="#9467bd" stroke-dasharray="4 3" stroke-width="3"/><text x="210" y="160" text-anchor="middle" font-size="10">Halo ring / MGB</text>${ring2}${link}<g fill="#c33"><circle cx="90" cy="95" r="7"/><circle cx="330" cy="95" r="7"/><circle cx="330" cy="265" r="7"/><circle cx="90" cy="265" r="7"/>${n===2?'<circle cx="440" cy="95" r="7"/><circle cx="610" cy="95" r="7"/><circle cx="610" cy="265" r="7"/><circle cx="440" cy="265" r="7"/>':''}</g><text x="340" y="340" text-anchor="middle" font-size="12">Rojo: picas · Azul: anillos · Verde: interconexión</text></svg>`;
+}
+function updateGround(){
+ const d=Number($('dist').value), soil=$('soil').value, wf=Number($('water').value), supply=$('supply').value;
+ if(!Number.isFinite(d)||d<0||!Number.isFinite(wf)||wf<0){$('groundResult').textContent='Introduce valores válidos.';return;}
+ const n=determineRings(d), rods=soil==='arena'||soil==='roca'?4:3;
+ drawPlan(n);
+ $('groundResult').innerHTML=`<b>${n} anillo(s) recomendados en esta propuesta académica.</b><br>Terreno: ${soil}. Picas iniciales: ${rods} por anillo, longitud propuesta 3 m. Nivel freático: ${wf} m; ${wf>3?'las picas de 3 m no alcanzan el nivel freático.':'revisar la profundidad real del agua y la corrosión.'}<br>Acometida ${supply}: ${supply==='aerea'?'mayor atención a sobretensiones; SPD en cabecera y evaluación de tipo 1.':'mantener protección coordinada según riesgo.'}<br><span class="muted">Validar resistividad y resistencia mediante medición; la etiqueta «arenoso» no determina por sí sola la resistividad.</span>`;
+ $('spdResult').innerHTML=supply==='aerea'?'<b>Propuesta:</b> SPD tipo 2 en cuadro principal; valorar tipo 1+2 si existe LPS o la evaluación de riesgo lo requiere. Descargador coaxial en entrada RF.':'<b>Propuesta:</b> SPD coordinado según evaluación de riesgo; descargador coaxial en entrada RF.';
+}
+function calcE(){
+ const i=Number($('current').value),r=Number($('res').value);
+ if(!Number.isFinite(i)||!Number.isFinite(r)||i<=0||r<=0){$('lightResult').textContent='Introduce valores mayores que cero.';return;}
+ const e=i*r;$('lightResult').innerHTML=`<div class="big">${e.toLocaleString('es-ES')} V</div>${(e/1000).toLocaleString('es-ES')} kV<br><small>Operación: ${i.toLocaleString('es-ES')} A × ${r} Ω. Modelo resistivo simplificado.</small>`;
+}
+function calcM(){
+ const vals=[1,2,3].map(k=>[Number($('f'+k).value),Number($('h'+k).value)]);
+ const adm=Number($('adm').value);
+ if(vals.some(v=>!Number.isFinite(v[0])||!Number.isFinite(v[1])||v[0]<0||v[1]<0)||!Number.isFinite(adm)||adm<=0){$('mastResult').textContent='Comprueba los datos introducidos.';return;}
+ const m=vals.reduce((s,v)=>s+v[0]*v[1],0),cs=adm/(m||1),ok=m<=adm;
+ $('mastResult').innerHTML=`<div class="big">${m.toLocaleString('es-ES')} N·m</div>Coeficiente admisible/solicitante: ${cs.toFixed(2)}<br><span class="${ok?'ok':'warn'}">${ok?'CUMPLE: momento inferior al admisible.':'NO CUMPLE: supera el momento admisible.'}</span>`;
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');['tierra','rayo','mastil'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));}));
+$('calcGround').addEventListener('click',updateGround);$('calcLightning').addEventListener('click',calcE);$('calcMast').addEventListener('click',calcM);
+updateGround();calcE();calcM();
+</script>
+</body></html>
